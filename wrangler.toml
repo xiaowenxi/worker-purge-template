@@ -3,8 +3,9 @@
 name = "worker-purge-template"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
-compatibility_flags = ["nodejs_compat"]
-workers_dev = true
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
 
 [triggers]
 crons = ["17 * * * *"]
@@ -22,8 +23,7 @@ run_worker_first = true
 # Worker 将 /admin 映射到 /admin.html，禁用自动去扩展名重定向以免循环。
 html_handling = "none"
 
-[vars]
-ALLOWED_ORIGIN = "*"
+# ALLOWED_ORIGIN 在 Cloudflare 控制台维护，配合 deploy --keep-vars 避免被仓库默认值覆盖。
 
 [secrets]
 required = ["ADMIN_PASSWORD", "SESSION_SECRET", "MASTER_ENCRYPTION_KEY"]

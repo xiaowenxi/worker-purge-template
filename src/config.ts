@@ -1,11 +1,13 @@
 // 分层配置解析：逐字段优先级 env > DB > 内置包；DB 读取失败时用「最后一次成功值」兜底，避免静默回退到旧策略。
-import type { ArmorPack, Env, OverlayConfig } from "./types.js";
+import type { ArmorPack, ArmorRetryStage, Env, OverlayConfig } from "./types.js";
 import { PACKS } from "../prompts/packs/index.js";
 import { ACTIVE_PACK } from "../prompts/active.js";
 
 export interface ResolvedOverlay {
   overlay: OverlayConfig;
   retryBoost: string;
+  /** 多档重试阶梯；仅提示词包显式声明时非空，老包为空并由 dispatch 用 retryBoost 降级重试。 */
+  retryStages?: ArmorRetryStage[];
   version: string;
   source: "env" | "db" | "bundled" | "db-cached";
 }
@@ -77,5 +79,8 @@ export async function resolveOverlay(env: Env): Promise<ResolvedOverlay> {
     prefill: pick(env.OVERLAY_PREFILL, dbOverlay?.prefill, pack.prefill),
   };
 
-  return { overlay, retryBoost: pack.retryBoost, version: `${pack.name}@${pack.version}`, source };
+  // 多档重试阶梯只由提示词包显式声明；老包没有 retryStages 时，由 dispatch 用 retryBoost 降级重试。
+  const retryStages: ArmorRetryStage[] = pack.retryStages?.length ? pack.retryStages : [];
+
+  return { overlay, retryBoost: pack.retryBoost, retryStages, version: `${pack.name}@${pack.version}`, source };
 }
